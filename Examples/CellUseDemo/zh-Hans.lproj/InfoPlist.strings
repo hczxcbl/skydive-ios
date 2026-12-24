@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "在实时会话中把你的声音共享给 OpenAI。";
+"NSLocalNetworkUsageDescription" = "Skydive 使用本地网络查找并配对这台 iPhone，以便你用语音控制它。";

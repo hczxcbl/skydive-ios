@@ -28,9 +28,9 @@ struct MicrophoneCheck: View {
     var body: some View {
         VStack(spacing:24) {
             Image(systemName:running ? "waveform" : "mic").font(.system(size:52)).foregroundStyle(.blue)
-            Text(result).font(.title3.weight(.medium)).multilineTextAlignment(.center)
+            Text(L(result)).font(.title3.weight(.medium)).multilineTextAlignment(.center)
             ProgressView(value:min(1,peak * 8)).accessibilityLabel("Peak microphone level")
-            Button(muted ? "Unmute and test" : running ? "Stop test" : "Test microphone") {
+            Button(L(muted ? "Unmute and test" : running ? "Stop test" : "Test microphone")) {
                 if muted {
                     do { try AVAudioApplication.shared.setInputMuted(false); muted = false }
                     catch { result = "Couldn’t unmute this app."; return }
