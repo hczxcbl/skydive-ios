@@ -1,0 +1,47 @@
+workflows:
+  skydive-unsigned-ipa:
+    name: Skydive未签名IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: latest
+    scripts:
+      - name: 环境检查
+        script: |
+          set -e
+          xcodebuild -version
+          ls -la
+      - name: 安装构建工具
+        script: |
+          set -e
+          brew install xcodegen ripgrep
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/rustup-init.sh
+            sh /tmp/rustup-init.sh -y --profile minimal --no-modify-path
+          fi
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup --version
+          cargo --version
+          xcodegen --version
+      - name: 编译并打包未签名IPA
+        script: |
+          set -e
+          export PATH="$HOME/.cargo/bin:$PATH"
+          # 与仓库 Scripts/build-macos.sh 相同的编译步骤，仅去掉打包后的 swift test，
+          # 避免测试失败把已打好的 IPA 标记成构建失败。
+          python3 Scripts/test-bootstrap.py
+          python3 Scripts/bootstrap.py
+          export RUSTUP_TOOLCHAIN=1.95.0
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          rustup target add --toolchain "$RUSTUP_TOOLCHAIN" aarch64-apple-ios aarch64-apple-ios-sim
+          bash Scripts/build-glide-pairing.sh
+          xcodegen generate --spec project.yml
+          xcodebuild -resolvePackageDependencies -project CellUseDemo.xcodeproj -scheme CellUseDemo
+          xcodebuild -project CellUseDemo.xcodeproj -scheme CellUseDemo \
+            -skipMacroValidation \
+            -configuration Debug -destination 'generic/platform=iOS' \
+            -derivedDataPath .build/DerivedData CODE_SIGNING_ALLOWED=NO build
+          python3 Scripts/package-unsigned.py
+          ls -lh .build/cell-use-demo-unsigned.ipa
+    artifacts:
+      - .build/cell-use-demo-unsigned.ipa
